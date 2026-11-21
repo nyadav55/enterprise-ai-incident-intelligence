@@ -17,13 +17,11 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
 from app.core.database import Base
-# Register both models so Alembic detects their database tables.
-from app.models import Incident, User
+# Import the models package.
+# Its __init__.py registers all models with SQLAlchemy metadata.
+# Importing the package ensures all four models are loaded before Alembic compares the database schema. Incident, User, KnowledgeDocument, DocumentChunk
+import app.models
 
 # Alembic reads SQLAlchemy model metadata to detect schema changes.
 target_metadata = Base.metadata

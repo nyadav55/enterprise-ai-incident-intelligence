@@ -6,6 +6,7 @@ from app.api.v1.incidents import router as incident_router
 from app.core.logging_config import logging
 from app.core.middleware import request_logging_middleware
 from app.api.v1.auth import router as auth_router
+from app.api.v1.knowledge_documents import router as knowledge_documents_router
 
 app = FastAPI(
     title="EAII - Enterprise AI Incident Intelligence",
@@ -39,3 +40,9 @@ app.middleware("http")(request_logging_middleware)
 
 # Register the router
 app.include_router(auth_router, prefix="/api/v1")
+
+# Register Knowledge Documents APIs under version 1.
+app.include_router(
+    knowledge_documents_router,
+    prefix="/api/v1",
+)

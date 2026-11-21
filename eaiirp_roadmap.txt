@@ -5,7 +5,7 @@ Target: Production-oriented flagship project demonstrating Solution Architecture
 
 Estimated duration: 30 working days, approximately 3 hours daily.
 Phase 1 – Backend Foundation
-Days 1–3 completed
+Days 1–3 
 Day	Tasks	Deliverable
 1	Project setup, Git, Python virtual environment, FastAPI, folder structure, health API	Running application
 2	Incident schemas, Pydantic validation, repository, service layer, REST APIs	Incident CRUD APIs

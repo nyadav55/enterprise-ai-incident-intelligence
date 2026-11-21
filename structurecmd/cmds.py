@@ -60,3 +60,10 @@ op - 1
 docker ps
 to stop - docker stop ecommerce-pgadmin xyz
 to start - docker start ecommerce-pgadmin
+
+# FastAPI requires python-multipart to process multipart file uploads.
+pip install python-multipart
+pip show python-multipart
+
+# Download the pgvector-enabled PostgreSQL image
+docker pull pgvector/pgvector:pg16
