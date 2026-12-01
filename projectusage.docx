@@ -1,0 +1,53 @@
+
+
+# Understand what we are building
+Consider a real-world scenario:
+An operations engineer uploads an Oracle database troubleshooting runbook containing 100 pages.
+Later, another engineer asks:
+"How do I resolve ORA-12154?"
+Our application should not send the entire PDF to an LLM every time.
+
+Instead, it should:
+1. Extract text from the PDF.
+2. Divide the text into smaller chunks.
+3. Generate an embedding for each chunk.
+4. Store chunks and embeddings in PostgreSQL.
+5. Retrieve relevant chunks when someone asks a question.
+This is the foundation of Retrieval-Augmented Generation (RAG).
+
+# Example EAII investigation output
+# EAII is conceptually in the same problem domain as Datadog and New Relic, but it is not currently a full observability platform.
+# Your project is closer to an AI-powered Incident Investigation & Intelligence platform built on top of operational data.
+
+Incident: Oracle application API latency increased to 8 seconds.
+Evidence:
+- Database connection timeout errors.
+- Connection pool saturation.
+- Similar incident resolved previously by adjusting pool capacity.
+Probable root cause: Database connection pool exhaustion.
+Recommendation: Validate pool usage, review DB wait events and assess connection pool capacity before changing production settings.
+Approval: Requires human validation.
+
+# Where EAII fits in the real world
+We are building the intelligence layer that could consume data from platforms like Datadog, New Relic, Splunk, Grafana, Jira, Confluence and internal systems.
+Example: real-world incident
+Suppose an enterprise application is experiencing a production outage.
+- Datadog/New Relic: Detect high latency, errors, failed requests, CPU or service anomalies.
+- EAII: Receives incident context, retrieves related logs, previous incidents and runbooks, and investigates.
+- AI Investigator: Analyses the evidence and generates a probable root cause.
+- AI Reviewer: Validates evidence and checks whether the recommendation is sufficiently grounded.
+- Human engineer: Reviews and approves the suggested action.
+
+What each platform primarily does
+Capability	Datadog	New Relic	EAII (our project)
+Metrics monitoring	Core	Core	Not yet
+Log monitoring	Core	Core	Planned integration
+Distributed tracing	Core	Core	Not yet
+Alerting	Core	Core	Planned
+Incident management	Yes	Yes	Core
+AI Root Cause Analysis	Yes / AI capabilities	Yes / AI capabilities	Core goal
+Runbook RAG	Integrations / capabilities	Integrations / capabilities	Core
+MCP	Ecosystem varies	Agentic ecosystem	Planned
+AI investigation agents	Yes	Yes	Planned
+Human-approved remediation	Capabilities vary	Capabilities vary	Planned
+

@@ -14,6 +14,12 @@ app = FastAPI(
     version="0.1.0",
 )
 
+@app.get("/")
+def root():
+    return {
+        "message": "Enterprise AI Incident Intelligence Platform is running",
+        "status": "healthy"
+    }
 
 # Existing health endpoint.
 @app.get("/health")

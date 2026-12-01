@@ -63,21 +63,3 @@ it is a free, open-source platform used to download and run large language model
 • Privacy and security. All data and prompts stay completely on your local device
 • Cost savings. Once installed, running models locally is free and avoids recurring cloud API fees.
 • Offline access. You can generate text, summarize documents, or write code without an internet connection.
-
-# Understand what we are building
-Consider a real-world scenario:
-An operations engineer uploads an Oracle database troubleshooting runbook containing 100 pages.
-Later, another engineer asks:
-"How do I resolve ORA-12154?"
-Our application should not send the entire PDF to an LLM every time.
-
-Instead, it should:
-1. Extract text from the PDF.
-2. Divide the text into smaller chunks.
-3. Generate an embedding for each chunk.
-4. Store chunks and embeddings in PostgreSQL.
-5. Retrieve relevant chunks when someone asks a question.
-This is the foundation of Retrieval-Augmented Generation (RAG).
-
-
-
