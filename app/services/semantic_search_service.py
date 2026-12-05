@@ -11,13 +11,14 @@ from app.models.knowledge_document import (
     DocumentStatus,
 )
 from app.services.embedding_service import EmbeddingService
-
+from app.services.reranking_service import RerankingService
 
 class SemanticSearchService:
 
     def __init__(self, db: Session):
         self.db = db
         self.embedding_service = EmbeddingService()
+        self.reranking_service = RerankingService()
 
 # search() — vector similarity search.
 
@@ -146,17 +147,21 @@ class SemanticSearchService:
 
 
     def hybrid_search(self, query: str, limit: int = 5):
+        # Step 1: Retrieve more candidates than the final result count.
+        candidate_limit = max(limit * 4, 20)
 
-        # Step 1: Run both retrieval methods.
-        semantic_results = self.search(query, limit=limit)
-        keyword_results = self.keyword_search(query, limit=limit)
+        semantic_response = self.search(query, candidate_limit)
+        keyword_response = self.keyword_search(query, candidate_limit)
 
-        combined = {}
+        # Extract the actual result lists from the response dictionaries.
+        semantic_results = semantic_response["results"]
+        keyword_results = keyword_response["results"]
+
+        # Step 2: Combine results using Reciprocal Rank Fusion (RRF).
         k = 60
+        combined = {}
 
-        # Step 2: Process semantic results.
-        for rank, item in enumerate(semantic_results["results"], start=1):
-
+        for rank, item in enumerate(semantic_results, start=1):
             key = (item["document_id"], item["chunk_index"])
 
             combined[key] = {
@@ -167,17 +172,13 @@ class SemanticSearchService:
                 "rrf_score": 1 / (k + rank),
             }
 
-        # Step 3: Process keyword results.
-        for rank, item in enumerate(keyword_results["results"], start=1):
-
+        for rank, item in enumerate(keyword_results, start=1):
             key = (item["document_id"], item["chunk_index"])
 
             if key in combined:
                 combined[key]["keyword_rank"] = rank
                 combined[key]["retrieval_source"] = "both"
-
                 combined[key]["rrf_score"] += 1 / (k + rank)
-
             else:
                 combined[key] = {
                     **item,
@@ -187,16 +188,18 @@ class SemanticSearchService:
                     "rrf_score": 1 / (k + rank),
                 }
 
-        # Step 4: Sort using combined RRF score.
-        results = sorted(
+        # Step 3: Sort by RRF score and select the candidate pool.
+        candidates = sorted(
             combined.values(),
             key=lambda item: item["rrf_score"],
             reverse=True,
         )
 
-        # Step 5: Return final results.
-        return {
-            "query": query,
-            "total_results": len(results),
-            "results": results[:limit],
-        }
+        # Step 4: Use CrossEncoder to rerank the candidates.
+        reranked_results = self.reranking_service.rerank(
+            query,
+            candidates,
+        )
+
+        # Step 5: Return only the final requested number of results.
+        return reranked_results[:limit]

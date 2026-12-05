@@ -110,10 +110,11 @@ The knowledge base contains:
 Semantic search may rank the historical incident higher because its meaning is similar. Keyword search may rank the runbook higher because it contains exact technical terms.
 
 Problem: Which document should the AI agent use to investigate the incident?
-
 This is a realistic retrieval problem: different retrieval methods can identify different useful evidence.
+
 2. Architect-level interview question
 "How would you design an enterprise RAG retrieval architecture when semantic and keyword search return conflicting results, and how would you ensure the AI agent uses the most relevant evidence?"
+
 3. Architect-level answer
 You can explain it like this in an interview:
 
@@ -128,3 +129,14 @@ Next, I would combine both result sets using Reciprocal Rank Fusion (RRF). RRF m
 After that, I would apply a reranking model to evaluate the relevance of each query-document pair and reorder the candidate chunks.
 
 Finally, I would pass only the most relevant chunks, with their source information, to the RAG generation layer. The LLM generates an answer grounded in those sources, with citations. If evidence is insufficient, it should report that rather than inventing a root cause."
+
+<!-- An architect does not simply say, "I implemented vector search." The stronger answer is: 
+"I designed a multi-stage retrieval pipeline that balances semantic relevance, exact keyword matching, ranking quality, evidence traceability, latency and security." -->
+
+# Our pipeline becomes:
+# User Query → Semantic + Keyword Search → RRF → Reranker → Top Relevant Chunks
+Semantic search- Finds conceptually similar document chunks using embeddings.
+Keyword search - Finds matching terms using PostgreSQL full-text search.
+Reciprocal Rank Fusion (RRF) - Combines both retrieval rankings.
+CrossEncoder reranking - Scores query-document relevance and reorders candidates.
+Top-K results - Returns the final most relevant chunks.
