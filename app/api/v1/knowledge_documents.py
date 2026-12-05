@@ -8,9 +8,9 @@ from fastapi import (
     Form,
     UploadFile,
     status,
+    Query,
 )
 from sqlalchemy.orm import Session
-
 from app.core.database import get_db
 from app.core.dependencies import require_roles
 from app.models.user import User, UserRole
@@ -19,12 +19,11 @@ from app.repositories.knowledge_document_repository import (
 )
 from app.schemas.knowledge_document import KnowledgeDocumentResponse
 from app.services.document_ingestion_service import DocumentIngestionService
-
 from uuid import UUID
-
 from app.services.document_processing_service import (
     DocumentProcessingService,
 )
+from app.services.semantic_search_service import SemanticSearchService
 
 router = APIRouter(
     prefix="/knowledge-documents",
@@ -92,3 +91,51 @@ def process_knowledge_document(
 
     # Extract, chunk, embed and persist the document.
     return service.process_document(document_id)
+
+# Search uploaded knowledge documents by semantic meaning.
+@router.get("/search")
+def search_knowledge_documents(
+    q: str = Query(..., min_length=3, max_length=500),
+    limit: int = Query(default=5, ge=1, le=20),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.ADMIN,
+            UserRole.INCIDENT_MANAGER,
+        )
+    ),
+):
+    service = SemanticSearchService(db)
+    return service.search(q, limit)    
+
+@router.get("/search/keyword")
+def search_keyword(
+    q: str = Query(..., min_length=3, max_length=500),
+    limit: int = Query(default=5, ge=1, le=20),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.ADMIN,
+            UserRole.INCIDENT_MANAGER,
+        )
+    ),
+):
+    service = SemanticSearchService(db)
+    return service.keyword_search(q, limit)
+
+# hybrid search through FastAPI
+
+@router.get("/search/hybrid")
+def search_hybrid(
+    q: str = Query(..., min_length=3, max_length=500),
+    limit: int = Query(default=5, ge=1, le=20),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.ADMIN,
+            UserRole.INCIDENT_MANAGER,
+        )
+    ),
+):
+    service = SemanticSearchService(db)
+    return service.hybrid_search(q, limit)        

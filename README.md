@@ -63,3 +63,68 @@ it is a free, open-source platform used to download and run large language model
 • Privacy and security. All data and prompts stay completely on your local device
 • Cost savings. Once installed, running models locally is free and avoids recurring cloud API fees.
 • Offline access. You can generate text, summarize documents, or write code without an internet connection.
+
+
+# Hybrid RAG Retrieval Pipeline.
+It combines:
+1. Semantic search — understands meaning using embeddings.
+2. Keyword search — finds exact words, phrases and error codes.
+3. RRF ranking — combines both result rankings.
+4. Deduplication — removes repeated chunks.
+5. Relevance threshold — filters weak matches.
+6. Source tracking — returns document title, filename and page number.
+Target architecture:
+User Query → Semantic + Keyword Search → RRF → Reranking → Relevant Chunks → RAG Answer with Citations
+
+# important real-world problem: semantic search and keyword search returned different rankings for the same query - "First respect other time"
+Our hybrid implementation has two possible causes to investigate:
+1. Semantic threshold: search() filters results using distance <= 0.40. If demotxt2.txt scores below that threshold, semantic search excludes it.
+2. Keyword search: PostgreSQL full-text search may tokenize apostrophes and words differently. We need to inspect its actual results.
+Lesson: Uploading a document and processing a document are two separate stages in our RAG ingestion pipeline.
+# 1. Results comparison
+Document	Semantic similarity	Keyword score
+demotxt2.txt	1.0000	0.2669
+demotxt.txt	0.7923	0.5508
+
+# 2. Why did hybrid rank them equally? Both documents ranked first and second across the two retrieval methods, but in opposite orders.
+RRF calculation:
+\[
+RRF = \frac{1}{61}+\frac{1}{62}
+\]
+
+Both receive the same score:
+0.03252247
+
+1. What real-world question can this create?
+Imagine a production incident at an enterprise:
+Production scenario
+
+An application is experiencing repeated database connection timeouts. The support engineer searches:
+
+"How do I resolve intermittent database connection failures after deployment?"
+
+The knowledge base contains:
+- A runbook with the exact phrase "database connection timeout".
+- A historical incident describing "connection pool exhaustion after deployment".
+- A troubleshooting document discussing "intermittent service connectivity".
+Semantic search may rank the historical incident higher because its meaning is similar. Keyword search may rank the runbook higher because it contains exact technical terms.
+
+Problem: Which document should the AI agent use to investigate the incident?
+
+This is a realistic retrieval problem: different retrieval methods can identify different useful evidence.
+2. Architect-level interview question
+"How would you design an enterprise RAG retrieval architecture when semantic and keyword search return conflicting results, and how would you ensure the AI agent uses the most relevant evidence?"
+3. Architect-level answer
+You can explain it like this in an interview:
+
+"I would use a multi-stage retrieval architecture rather than depending on a single search technique.
+
+First, I would generate an embedding for the user's query and perform semantic search using pgvector. This helps identify documents with similar meaning, even when exact keywords differ.
+
+In parallel, I would perform keyword search using PostgreSQL full-text search. This is important for exact technical terms such as error codes, service names and database exceptions.
+
+Next, I would combine both result sets using Reciprocal Rank Fusion (RRF). RRF merges the rankings without requiring the semantic and keyword scores to be directly comparable.
+
+After that, I would apply a reranking model to evaluate the relevance of each query-document pair and reorder the candidate chunks.
+
+Finally, I would pass only the most relevant chunks, with their source information, to the RAG generation layer. The LLM generates an answer grounded in those sources, with citations. If evidence is insufficient, it should report that rather than inventing a root cause."

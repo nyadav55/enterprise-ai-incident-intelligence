@@ -1,0 +1,19 @@
+Status	
+Module	Status
+FastAPI foundation	Completed
+Incident APIs	Implemented
+PostgreSQL	Implemented
+JWT + RBAC	Implemented
+Audit / history / testing foundation	Implemented in earlier phases
+Document upload	Implemented
+PDF/TXT extraction	Implemented
+Chunking	Implemented
+Ollama embedding service	Implemented
+Processing API + atomic chunk persistence	In progress / not verified
+Semantic search	Left
+Hybrid search + reranking	Left
+RAG + citations	Left
+LangGraph + agents + MCP	Left
+Reviewer + human approval	Left
+Security + reliability + AI evaluation	Left
+Docker + CI/CD + observability + deployment	Left
