@@ -140,3 +140,6 @@ Keyword search - Finds matching terms using PostgreSQL full-text search.
 Reciprocal Rank Fusion (RRF) - Combines both retrieval rankings.
 CrossEncoder reranking - Scores query-document relevance and reorders candidates.
 Top-K results - Returns the final most relevant chunks.
+
+# Interview concept to remember
+RAG does not train the LLM on your documents. It retrieves relevant information at query time and supplies that information as context so the model can generate an evidence-supported response.

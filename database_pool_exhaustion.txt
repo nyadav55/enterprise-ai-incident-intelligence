@@ -1,0 +1,57 @@
+
+
+# Incident Runbook: Database Connection Pool Exhaustion
+
+Incident ID: INC-DB-001
+Category: Database
+Severity: Critical
+Service: Enterprise Application
+
+## 1. Symptoms
+
+- Application APIs return HTTP 500 errors.
+- Database connection requests start timing out.
+- Application logs show connection pool exhausted errors.
+- API response latency increases significantly.
+- Users experience intermittent application failures.
+
+## 2. Possible Root Causes
+
+- Database connection pool maximum size is too small.
+- Application connections are not properly released.
+- Long-running SQL queries hold connections for extended periods.
+- Sudden traffic spikes increase concurrent database requests.
+- Database server has reached its maximum connection limit.
+
+## 3. Investigation Steps
+
+1. Check application logs for connection pool timeout errors.
+2. Check active and idle database connections.
+3. Review database connection pool configuration.
+4. Identify long-running database queries.
+5. Check whether application code closes database sessions.
+6. Compare current traffic with normal traffic patterns.
+
+## 4. Recommended Resolution
+
+- Identify and terminate abandoned database sessions after validation.
+- Fix application code that fails to release connections.
+- Optimize long-running SQL queries.
+- Adjust connection pool size based on database capacity.
+- Configure connection timeout and pool recycle settings.
+- Scale application instances only after checking total database connection capacity.
+
+## 5. Prevention
+
+- Monitor active and idle database connections.
+- Configure connection pool metrics and alerts.
+- Set appropriate query timeouts.
+- Use database connection pooling correctly.
+- Perform load testing before production releases.
+
+## 6. Verification
+
+- Confirm database connection utilization has returned to normal.
+- Verify API requests are succeeding.
+- Check application logs for recurring connection timeout errors.
+- Monitor latency and error rates after recovery.
