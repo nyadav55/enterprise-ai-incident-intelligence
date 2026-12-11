@@ -1,5 +1,4 @@
 
-
 # EAII - Enterprise AI Incident Intelligence
 
 ## Purpose
@@ -143,3 +142,20 @@ Top-K results - Returns the final most relevant chunks.
 
 # Interview concept to remember
 RAG does not train the LLM on your documents. It retrieves relevant information at query time and supplies that information as context so the model can generate an evidence-supported response.
+
+RAGService handles retrieval, prompt preparation and citations.
+OllamaProvider handles communication with the LLM.
+
+# Step 1 – Check Ollama independently
+Keep your FastAPI server running. Open another PowerShell terminal and run:
+ollama list
+ollama run qwen2.5:3b
+Ask: any question
+
+# EAIIRP API has successfully completed the end-to-end investigation flow
+1. Incident retrieval: The service fetched the incident from PostgreSQL using its UUID.
+2. LangGraph execution: The investigation workflow executed successfully.
+3. RAG retrieval: It retrieved supporting evidence from db_runbook.
+4. LLM analysis: Ollama generated a structured root-cause assessment.
+5. Pydantic validation: The response matches your InvestigationResult schema.
+6. API integration: FastAPI returned the investigation as JSON.

@@ -21,6 +21,7 @@ from app.core.database import get_db
 # Repository and service classes.
 from app.repositories.incident_repository import IncidentRepository
 from app.services.incident_service import IncidentService
+from app.services.investigation_service import InvestigationService
 
 # Pydantic request and response schemas.
 from app.schemas.incident import (
@@ -50,6 +51,11 @@ def get_incident_service(
     # Service contains the incident business rules.
     return IncidentService(repository)
 
+# Create an investigation service using the request's DB session.
+def get_investigation_service(
+    db: Session = Depends(get_db),
+) -> InvestigationService:
+    return InvestigationService(db)
 
 # Create a new incident.
 @router.post(
@@ -117,3 +123,26 @@ def update_incident_status(
         incident_id,
         data.status,
     )
+
+# Trigger AI investigation for an existing incident.
+@router.post("/{incident_id}/investigate")
+def investigate_incident(
+    incident_id: UUID,
+    service: InvestigationService = Depends(get_investigation_service),
+    current_user: User = Depends(get_current_user),
+):
+    # Execute the LangGraph investigation.
+    result = service.investigate(incident_id)
+
+    # Return 404 when the incident does not exist.
+    if result is None:
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=404,
+            detail="Incident not found",
+        )
+
+    return {
+        "incident_id": str(incident_id),
+        "investigation": result,
+    }    

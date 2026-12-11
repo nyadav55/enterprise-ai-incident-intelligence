@@ -1,9 +1,7 @@
 
-
-import requests
+from app.services.llm_provider import OllamaProvider
 
 from app.services.semantic_search_service import SemanticSearchService
-
 
 class RAGService:
 
@@ -11,8 +9,8 @@ class RAGService:
         self.db = db
         self.search_service = SemanticSearchService(db)
 
-        self.ollama_url = "http://localhost:11434/api/chat"
-        self.model = "qwen2.5:3b"
+        # Handles LLM answer generation.
+        self.llm_provider = OllamaProvider()
 
     def generate_answer(self, query: str, limit: int = 5):
 
@@ -74,28 +72,8 @@ USER QUESTION:
 ANSWER:
 """
 
-        # Step 5: Ask the local Ollama model to generate an answer.
-        response = requests.post(
-            self.ollama_url,
-            json={
-                "model": self.model,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                "stream": False,
-                "options": {
-                    "temperature": 0
-                }
-            },
-            timeout=120
-        )
-
-        response.raise_for_status()
-
-        answer = response.json()["message"]["content"]
+        # Step 5: Generate the answer using the LLM provider.
+        answer = self.llm_provider.generate(prompt)
 
         # Step 6: Return answer and source information.
         return {

@@ -1,5 +1,8 @@
 # 1. Basic Linux commands
 # Command	Purpose
+from ast import Or
+
+
 pwd	Show current directory
 ls	List files and folders
 ls -la	Show all files, including hidden files
@@ -105,7 +108,6 @@ docker run --name eaiirp-postgres `
   -d postgres:16
 
 # to check DB rediness - docker exec eaiirp-postgres pg_isready -U eaiirp_user -d eaiirp_db
-
 1. How to save changes in vi
 After editing the file, follow these steps:
 1. Press Esc to exit insert mode.
@@ -197,3 +199,158 @@ uvicorn app.main:app --reload
 python -m pytest -v
 venv\Scripts\Activate.ps1
 
+==============================================================
+# Ollama
+ollama --version - Ollama installed.
+ollama list - Models available locally.
+ollama ps - Models currently loaded in memoryview
+ollama serve - Ollama is running
+
+# Take the model name from ollama list.
+ollama run llama3.2:1b
+ollama run qwen2.5:3b
+# Then enter:  Explain the meaning of a production server incident in two sentences.
+/bye - Exit
+
+==============================================================
+# check available space on E drive:
+Get-PSDrive E or Get-PSDrive -PSProvider FileSystem
+# hardware check
+Get-CimInstance Win32_ComputerSystem |
+Select-Object TotalPhysicalMemory
+  Or
+Select-Object @{N='RAM_GB';E={[math]::Round($_.TotalPhysicalMemory / 1GB, 2)}}  
+
+Get-CimInstance Win32_Processor | Select-Object Name
+
+# Free up C drive space
+Get-ChildItem C:\Users\natha -Force |
+Sort-Object {
+    if ($_.PSIsContainer) {
+        (Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue |
+        Measure-Object Length -Sum).Sum
+    } else {
+        $_.Length
+    }
+} -Descending |
+Select-Object -First 15 Name
+
+# Find the largest folders
+$paths = @(
+    "$env:USERPROFILE\AppData",
+    "$env:USERPROFILE\.ollama",
+    "$env:USERPROFILE\.docker",
+    "$env:USERPROFILE\Downloads",
+    "$env:USERPROFILE\.gradle",
+    "$env:USERPROFILE\.cache",
+    "$env:OneDrive"
+)
+
+foreach ($path in $paths) {
+    if (Test-Path $path) {
+        $size = (Get-ChildItem $path -Recurse -File -Force -ErrorAction SilentlyContinue |
+                 Measure-Object Length -Sum).Sum
+
+        [PSCustomObject]@{
+            Folder = $path
+            SizeGB = [math]::Round($size / 1GB, 2)
+        }
+    }
+} | Sort-Object SizeGB -Descending
+
+# If PowerShell reports a syntax error at the final pipeline, use:
+$result = foreach ($path in $paths) {
+    if (Test-Path $path) {
+        $size = (Get-ChildItem $path -Recurse -File -Force -ErrorAction SilentlyContinue |
+                 Measure-Object Length -Sum).Sum
+
+        [PSCustomObject]@{
+            Folder = $path
+            SizeGB = [math]::Round($size / 1GB, 2)
+        }
+    }
+}
+
+$result | Sort-Object SizeGB -Descending
+
+# Inspect AppData before cleaning
+$folders = @(
+    "$env:USERPROFILE\AppData\Local",
+    "$env:USERPROFILE\AppData\Roaming",
+    "$env:USERPROFILE\AppData\LocalLow"
+)
+
+foreach ($folder in $folders) {
+    $size = (
+        Get-ChildItem $folder -Recurse -File -Force -ErrorAction SilentlyContinue |
+        Measure-Object Length -Sum
+    ).Sum
+
+    [PSCustomObject]@{
+        Folder = Split-Path $folder -Leaf
+        SizeGB = [math]::Round($size / 1GB, 2)
+    }
+}
+
+# Check Docker storage
+docker system df
+
+# Inspect LocalLow first
+
+$root = "$env:USERPROFILE\AppData\LocalLow"
+
+$results = foreach ($dir in Get-ChildItem -LiteralPath $root -Directory -Force) {
+
+    $bytes = (
+        Get-ChildItem -LiteralPath $dir.FullName -File -Recurse -Force -ErrorAction SilentlyContinue |
+        Measure-Object -Property Length -Sum
+    ).Sum
+
+    [PSCustomObject]@{
+        Folder = $dir.Name
+        SizeGB = [math]::Round($bytes / 1GB, 2)
+    }
+}
+
+$results | Sort-Object SizeGB -Descending | Format-Table -AutoSize
+
+
+# Inspect Local as well
+$root = "$env:USERPROFILE\AppData\Local"
+
+$results = foreach ($dir in Get-ChildItem -LiteralPath $root -Directory -Force) {
+    $bytes = (
+        Get-ChildItem -LiteralPath $dir.FullName -File -Recurse -Force -ErrorAction SilentlyContinue |
+        Measure-Object Length -Sum
+    ).Sum
+
+    [PSCustomObject]@{
+        Folder = $dir.Name
+        SizeGB = [math]::Round($bytes / 1GB, 2)
+    }
+}
+
+$results | Sort-Object SizeGB -Descending | Select-Object -First 15 | Format-Table -AutoSize
+
+# Now remove all heavy files after this 
+# Clear Windows temporary files
+
+# Current user's temporary files
+Get-ChildItem "$env:TEMP" -File -Recurse -Force -ErrorAction SilentlyContinue |
+    Remove-Item -Force -ErrorAction SilentlyContinue
+
+# Windows temporary files
+Get-ChildItem "C:\Windows\Temp" -File -Recurse -Force -ErrorAction SilentlyContinue |
+    Remove-Item -Force -ErrorAction SilentlyContinue
+
+Write-Host "Temporary file cleanup completed."
+
+# Clean Python and npm caches
+python -m pip cache purge
+npm cache clean --force
+
+# Check available disk space
+Get-PSDrive C
+df -h
+
+==========================================================
