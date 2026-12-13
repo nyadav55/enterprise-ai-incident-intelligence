@@ -142,7 +142,19 @@ def investigate_incident(
             detail="Incident not found",
         )
 
+# Add History API- Retrieve all saved investigations for an incident without running the LLM again.
+
+@router.get("/{incident_id}/investigations")
+def get_investigation_history(
+    incident_id: UUID,
+    service: InvestigationService = Depends(get_investigation_service),
+    current_user: User = Depends(get_current_user),
+):
+    results = service.get_investigations(incident_id)
+
     return {
         "incident_id": str(incident_id),
-        "investigation": result,
-    }    
+        "total": len(results),
+        "investigations": results,
+    }  
+

@@ -17,10 +17,21 @@ def create_retrieve_evidence_node(db: Session):
 
         search_service = SemanticSearchService(db)
 
+        # Include incident title and description for better retrieval.
+        query = f"""
+        Incident: {state.get('title', '')}
+        Description: {state['description']}
+        Severity: {state['severity']}
+        """
+
         results = search_service.hybrid_search(
-            query=state["description"],
+            query=query,
             limit=5
         )
+
+        print("DEBUG: Retrieval result type:", type(results))
+        print("DEBUG: Retrieval result count:", len(results))
+        print("DEBUG: Retrieval results:", results)
 
         return {
             "retrieved_evidence": results
@@ -111,6 +122,43 @@ Rules:
         investigation = InvestigationResult.model_validate_json(
             investigation_json
         )
+        print("BEFORE SAFETY:", investigation.confidence)
+
+        if investigation.confidence == "high":
+            investigation.confidence = "medium"
+            investigation.requires_human_review = True
+
+        print("AFTER SAFETY:", investigation.confidence)
+
+        # Safety rule: Runbook evidence alone cannot confirm a root cause.
+        evidence_text = " ".join(
+            item.get("content", "")
+            for item in evidence
+        ).lower()
+
+        direct_diagnostic_indicators = [
+            "error log",
+            "stack trace",
+            "observed metric",
+            "measured value",
+            "diagnostic output",
+            "connection count",
+            "actual connection count",
+        ]
+
+        has_direct_diagnostic_evidence = any(
+            indicator in evidence_text
+            for indicator in direct_diagnostic_indicators
+        )
+        # Safety guard: Current RAG sources are runbook documents.
+        # Runbook instructions alone cannot establish a confirmed root cause.
+        # if (
+        #     investigation.confidence == "high"
+        #     and not has_direct_diagnostic_evidence
+        # ):
+        #     investigation.confidence = "medium"
+        #     investigation.requires_human_review = True
+
 
         return {"investigation": investigation.model_dump()}
 

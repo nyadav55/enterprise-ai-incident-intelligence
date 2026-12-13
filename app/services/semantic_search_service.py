@@ -1,4 +1,3 @@
-
 # What this service does: It embeds the search query, 
 # compares it against stored vectors using cosine distance, and returns the closest matching text chunks.
 
