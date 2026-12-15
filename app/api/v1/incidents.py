@@ -141,6 +141,8 @@ def investigate_incident(
             status_code=404,
             detail="Incident not found",
         )
+    # Return the investigation result to the API caller.
+    return result
 
 # Add History API- Retrieve all saved investigations for an incident without running the LLM again.
 

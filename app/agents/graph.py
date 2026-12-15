@@ -11,6 +11,7 @@ from langgraph.graph import StateGraph, START, END
 
 from app.agents.state import IncidentState
 from app.agents.nodes import (
+    create_planner_node,
     create_retrieve_evidence_node,
     create_investigation_node
 )
@@ -21,6 +22,12 @@ def create_incident_graph(db):
 
     # Create graph using shared incident state.
     workflow = StateGraph(IncidentState)
+
+    # Node 0: Plan the investigation.
+    workflow.add_node(
+        "planner",
+        create_planner_node()
+    )
 
     # Node 1: Retrieve relevant evidence.
     workflow.add_node(
@@ -35,7 +42,8 @@ def create_incident_graph(db):
     )
 
     # Define execution sequence.
-    workflow.add_edge(START, "retrieve_evidence")
+    workflow.add_edge(START, "planner")
+    workflow.add_edge("planner", "retrieve_evidence")
     workflow.add_edge("retrieve_evidence", "investigate_incident")
     workflow.add_edge("investigate_incident", END)
 

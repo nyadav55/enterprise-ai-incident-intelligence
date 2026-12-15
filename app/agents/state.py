@@ -10,6 +10,8 @@ class IncidentState(TypedDict):
     incident_id: str
     description: str
     severity: str
+    # Investigation plan created by the Planner Agent.
+    investigation_plan: dict[str, Any]
 
     # Evidence retrieved from the knowledge base.
     retrieved_evidence: list[dict[str, Any]]

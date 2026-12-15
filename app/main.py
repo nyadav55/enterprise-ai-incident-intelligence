@@ -15,6 +15,9 @@ app = FastAPI(
     title="EAII - Enterprise AI Incident Intelligence",
     description="Agentic AI platform for incident investigation",
     version="0.1.0",
+    swagger_ui_parameters={
+        "persistAuthorization": True
+    }
 )
 
 @app.get("/")

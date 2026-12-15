@@ -1,6 +1,5 @@
 # Create password security service - Secure JWT configuration
 
-
 import os
 from datetime import datetime, timedelta, timezone
 

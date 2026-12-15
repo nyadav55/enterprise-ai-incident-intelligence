@@ -36,6 +36,7 @@ class InvestigationService:
             "incident_id": str(incident.id),
             "description": incident.description,
             "severity": incident.severity.value,
+            "investigation_plan": {},
             "retrieved_evidence": [],
             "investigation": {},
             "recommendations": [],
@@ -49,12 +50,15 @@ class InvestigationService:
 
             # 4. Extract the structured investigation result.
             investigation = result["investigation"]
+            print("DEBUG BEFORE GUARD:", investigation.get("confidence"))
 
             # 5. Final safety guard before persisting the investigation.
             # Runbook evidence alone cannot confirm a root cause.
             if investigation.get("confidence") == "high":
                 investigation["confidence"] = "medium"
                 investigation["requires_human_review"] = True
+                
+            print("DEBUG AFTER GUARD:", investigation.get("confidence"))
 
             # 6. Save the investigation result in PostgreSQL.
             record = InvestigationRecord(
