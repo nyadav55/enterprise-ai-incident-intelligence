@@ -1,46 +1,52 @@
 
-
 import logging
 import time
+import uuid
 
 from fastapi import Request
 
-# Get the centralized application logger.
 logger = logging.getLogger("eaiirp")
 
 
 async def request_logging_middleware(request: Request, call_next):
-    # Record when the request starts.
+    # Generate a unique ID for each HTTP request.
+    request_id = str(uuid.uuid4())
+
+    # Record request start time.
     start_time = time.perf_counter()
 
-    logger.info(
-        "Request started: %s %s",
-        request.method,
-        request.url.path,
-    )
-
     try:
-        # Pass the request to the next middleware or API endpoint.
         response = await call_next(request)
 
-        # Calculate request processing time in milliseconds.
-        duration_ms = (time.perf_counter() - start_time) * 1000
+        # Calculate processing duration.
+        duration_ms = round(
+            (time.perf_counter() - start_time) * 1000, 2
+        )
 
+        # Attach request ID to the response.
+        response.headers["X-Request-ID"] = request_id
+
+        # Log structured request information.
         logger.info(
-            "Request completed: %s %s | Status: %s | Duration: %.2f ms",
-            request.method,
-            request.url.path,
-            response.status_code,
-            duration_ms,
+            "HTTP request completed",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": duration_ms,
+            },
         )
 
         return response
 
     except Exception:
-        # Capture unexpected errors with their traceback.
         logger.exception(
-            "Request failed: %s %s",
-            request.method,
-            request.url.path,
+            "HTTP request failed",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+            },
         )
         raise

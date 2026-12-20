@@ -7,13 +7,14 @@ from sqlalchemy.orm import Session
 
 from app.agents.state import IncidentState
 from app.services.semantic_search_service import SemanticSearchService
-from app.services.llm_provider import OllamaProvider
+# from app.services.llm_provider import OllamaProvider
 from app.schemas.investigation import InvestigationResult, InvestigationPlan, ReviewResult
+from app.services.llm_provider import get_shared_ollama_provider
 
 # NODE 0: Plan the incident investigation.
 def create_planner_node():
 
-    llm_provider = OllamaProvider()
+    llm_provider = get_shared_ollama_provider()
 
     def plan_investigation(state: IncidentState) -> dict:
 
@@ -104,7 +105,7 @@ def create_retrieve_evidence_node(db: Session):
 
 # NODE 2: Investigate incident using retrieved evidence.
 def create_investigation_node():
-    llm_provider = OllamaProvider()
+    llm_provider = get_shared_ollama_provider()
 
     def investigate_incident(state: IncidentState):
         evidence = state.get("retrieved_evidence", [])
@@ -234,7 +235,7 @@ Rules:
 # NODE 3: Review and validate the investigation.
 def create_reviewer_node():
 
-    llm_provider = OllamaProvider()
+    llm_provider = get_shared_ollama_provider()
 
     def review_investigation(state: IncidentState) -> dict:
 
