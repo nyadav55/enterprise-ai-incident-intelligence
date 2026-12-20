@@ -37,7 +37,12 @@ class InvestigationRecord(Base):
     recommended_checks: Mapped[list] = mapped_column(JSONB, nullable=False)
     confidence: Mapped[str] = mapped_column(String(10), nullable=False)
     requires_human_review: Mapped[bool] = mapped_column(Boolean, nullable=False)
-
+        # Store Reviewer Agent output as structured JSON.
+    review: Mapped[dict | None] = mapped_column(
+        JSONB,
+        nullable=True
+    )
+    
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

@@ -39,6 +39,7 @@ class InvestigationService:
             "investigation_plan": {},
             "retrieved_evidence": [],
             "investigation": {},
+            "review": {},
             "recommendations": [],
             "final_report": "",
         }
@@ -47,6 +48,16 @@ class InvestigationService:
             # 3. Create and execute the investigation workflow.
             graph = create_incident_graph(self.db)
             result = graph.invoke(initial_state)
+
+            # Capture Reviewer Agent output.
+            review = result.get("review", {})
+
+            print("DEBUG REVIEW APPROVED:", review.get("approved"))
+            print("DEBUG REVIEW EVIDENCE VALID:", review.get("evidence_valid"))
+            print("DEBUG REVIEW HALLUCINATION:", review.get("hallucination_detected"))
+            print("DEBUG REVIEW CONFIDENCE:", review.get("confidence"))
+            print("DEBUG REVIEW COMMENTS:", review.get("review_comments"))
+            print("DEBUG REVIEW HUMAN REVIEW:", review.get("requires_human_review"))
 
             # 4. Extract the structured investigation result.
             investigation = result["investigation"]
@@ -69,6 +80,7 @@ class InvestigationService:
                 recommended_checks=investigation["recommended_checks"],
                 confidence=investigation["confidence"],
                 requires_human_review=investigation["requires_human_review"],
+                review=review,
             )
 
             self.db.add(record)
@@ -76,7 +88,11 @@ class InvestigationService:
             self.db.refresh(record)
 
             # Return the investigation result to the API.
-            return investigation
+            # Return both investigation and Reviewer Agent results to the API.
+            return {
+                "investigation": investigation,
+                "review": review,
+            }
 
         except Exception:
             # Roll back database changes if persistence fails.

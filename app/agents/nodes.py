@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.agents.state import IncidentState
 from app.services.semantic_search_service import SemanticSearchService
 from app.services.llm_provider import OllamaProvider
-from app.schemas.investigation import InvestigationResult, InvestigationPlan
+from app.schemas.investigation import InvestigationResult, InvestigationPlan, ReviewResult
 
 # NODE 0: Plan the incident investigation.
 def create_planner_node():
@@ -181,18 +181,30 @@ Rules:
         if investigation.confidence == "medium":
             investigation.requires_human_review = True
 
+        
+        # Normalize text before comparing LLM output with retrieved evidence.
+        def normalize(text):
+            return " ".join(str(text).casefold().split())
+
         # Attach trusted source metadata from retrieval results.
         enriched_evidence = []
 
         for reference in investigation.supporting_evidence:
             for item in evidence:
 
-                # Match LLM evidence with its original retrieved chunk.
-                if (
-                    reference.document_title == item.get("document_title")
-                    and reference.evidence.strip() in item.get("content", "")
-                ):
-                    # Create a properly validated Pydantic object.
+                # Match document title and evidence against the original chunk.
+                title_matches = (
+                    normalize(reference.document_title)
+                    == normalize(item.get("document_title", ""))
+                )
+
+                evidence_matches = (
+                    bool(normalize(reference.evidence))
+                    and normalize(reference.evidence)
+                    in normalize(item.get("content", ""))
+                )
+
+                if title_matches and evidence_matches:
                     enriched_evidence.append(
                         reference.model_copy(
                             update={
@@ -215,3 +227,167 @@ Rules:
 
 
     return investigate_incident
+
+
+# Implement Reviewer Agent
+
+# NODE 3: Review and validate the investigation.
+def create_reviewer_node():
+
+    llm_provider = OllamaProvider()
+
+    def review_investigation(state: IncidentState) -> dict:
+
+        investigation = state.get("investigation", {})
+        retrieved_evidence = state.get("retrieved_evidence", [])
+
+        # No investigation: reject without calling the LLM.
+        if not investigation:
+            review = ReviewResult(
+                approved=False,
+                evidence_valid=False,
+                hallucination_detected=False,
+                confidence="low",
+                review_comments=["No investigation result was provided."],
+                requires_human_review=True
+            )
+            return {"review": review.model_dump()}
+
+        # Validate that at least one supporting citation exists
+        # and that every citation matches a retrieved chunk.
+        references = investigation.get("supporting_evidence", [])
+
+        def normalize(text):
+            return " ".join(str(text).casefold().split())
+
+        evidence_valid = bool(references)
+
+        for reference in references:
+
+            reference_text = normalize(reference.get("evidence", ""))
+            reference_title = normalize(reference.get("document_title", ""))
+
+            matched = bool(reference_text) and any(
+                reference_title == normalize(item.get("document_title", ""))
+                and reference_text in normalize(item.get("content", ""))
+                for item in retrieved_evidence
+            )
+
+            if not matched:
+                evidence_valid = False
+                break
+
+        # Reject invalid citations deterministically.
+        if not evidence_valid:
+            review = ReviewResult(
+                approved=False,
+                evidence_valid=False,
+                hallucination_detected=False,
+                confidence="low",
+                review_comments=[
+                    "Supporting evidence is missing or could not be matched "
+                    "to the retrieved knowledge-base chunks."
+                ],
+                requires_human_review=True
+            )
+            return {"review": review.model_dump()}
+
+        # Prepare evidence context for the Reviewer.
+        evidence_context = "\n\n".join(
+            [
+                f"Document: {item.get('document_title', 'Unknown')}\n"
+                f"Evidence: {item.get('content', '')[:1500]}"
+                for item in retrieved_evidence[:5]
+            ]
+        )
+
+        prompt = f"""
+You are an enterprise AI investigation quality reviewer.
+
+Your responsibility is to evaluate the quality and evidence grounding
+of the investigation, not to confirm that a proposed root cause
+definitely occurred in production.
+
+INCIDENT INVESTIGATION:
+{investigation}
+
+RETRIEVED KNOWLEDGE-BASE EVIDENCE:
+<evidence>
+{evidence_context}
+</evidence>
+
+DETERMINISTIC CITATION VALIDATION:
+{evidence_valid}
+
+Review rules:
+
+1. Verify whether the probable root cause is supported by the
+   retrieved evidence.
+
+2. Distinguish a documented possible root cause from a confirmed
+   production root cause.
+
+3. Reasonable diagnostic recommendations are allowed.
+   They do not need to be exact quotations from the runbook.
+
+4. For example, recommending engineers to check application logs,
+   database connections or long-running queries is acceptable
+   when relevant to the incident.
+
+5. Do not treat a proposed diagnostic check as a claim that the
+   corresponding failure has already been observed.
+
+6. Reject unsupported factual claims or fabricated evidence.
+
+7. Runbook-only evidence cannot confirm what actually happened
+   in production.
+
+8. An investigation can be approved as a reasonable,
+   evidence-grounded preliminary investigation while still
+   requiring human review.
+
+9. Use medium or low confidence when incident-specific
+   diagnostic evidence is unavailable.
+
+10. Never increase confidence beyond the Investigator's confidence.
+
+11. Return valid JSON matching the supplied schema only.
+"""
+
+        review_json = llm_provider.generate(
+            prompt,
+            response_format=ReviewResult.model_json_schema()
+        )
+
+        review = ReviewResult.model_validate_json(review_json)
+
+        # Application-level safeguards.
+        # The Reviewer cannot override failed citation validation.
+        review.evidence_valid = True
+
+        # Reviewer cannot increase the Investigator's confidence.
+        confidence_order = {
+            "low": 0,
+            "medium": 1,
+            "high": 2
+        }
+
+        if confidence_order[review.confidence] > confidence_order[
+            investigation.get("confidence", "low")
+        ]:
+            review.confidence = investigation.get("confidence", "low")
+
+        # A hallucination finding must prevent approval.
+        if review.hallucination_detected:
+            review.approved = False
+
+        # Preserve the Investigator's human-review requirement.
+        if investigation.get("requires_human_review", False):
+            review.requires_human_review = True
+
+        if review.confidence != "high":
+            review.requires_human_review = True
+
+        return {"review": review.model_dump()}
+
+    return review_investigation

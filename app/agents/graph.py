@@ -13,7 +13,8 @@ from app.agents.state import IncidentState
 from app.agents.nodes import (
     create_planner_node,
     create_retrieve_evidence_node,
-    create_investigation_node
+    create_investigation_node,
+    create_reviewer_node
 )
 
 
@@ -41,11 +42,18 @@ def create_incident_graph(db):
         create_investigation_node()
     )
 
+    # Node 3: Review and validate investigation results.
+    workflow.add_node(
+        "review_investigation",
+        create_reviewer_node()
+    )
+
     # Define execution sequence.
     workflow.add_edge(START, "planner")
     workflow.add_edge("planner", "retrieve_evidence")
     workflow.add_edge("retrieve_evidence", "investigate_incident")
-    workflow.add_edge("investigate_incident", END)
+    workflow.add_edge("investigate_incident", "review_investigation")
+    workflow.add_edge("review_investigation", END)
 
     # Compile graph.
     return workflow.compile()

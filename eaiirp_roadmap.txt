@@ -99,3 +99,55 @@ For each day, we'll follow this pattern:
 - 90 minutes: Implement step by step with commented code.
 - 30 minutes: Test and debug.
 - 30 minutes: Understand design decisions and prepare interview questions.
+
+
+
+          EAIIRP MCP SERVER
+                  |
+       +----------+----------+
+       |          |          |
+    Incident   Knowledge   Investigation
+    Details     Search       History
+       |          |          |
+    PostgreSQL   RAG       PostgreSQL
+                  |
+           Semantic Search
+                  +
+            Keyword Search
+                  |
+              RRF Fusion
+                  |
+           CrossEncoder
+
+# What is sentence-transformers?
+sentence-transformers is a Python library used to convert sentences, paragraphs, or documents into numerical vectors (embeddings).
+
+These vectors represent the meaning of text, allowing applications to compare text based on semantic similarity rather than just matching exact words.
+
+In simple terms:
+It helps an AI application understand how similar two pieces of text are in meaning.
+
+1. Why do we need it?
+Imagine your EAIIRP platform has stored these documents:
+- Document A: "Database connection pool exhausted."
+- Document B: "Application cannot establish database connections."
+- Document C: "Email server authentication failed."
+A normal keyword search might miss the relationship between A and B because they use different words.
+
+A sentence-transformer model converts these sentences into vectors.   
+
+
+# Embedding vs CrossEncoder
+Feature	Embedding model	CrossEncoder
+Purpose	Find candidate documents	Rerank candidates
+Processing	Query and document separately	Query and document together
+Speed	Generally faster	Generally slower
+Typical use	Initial retrieval	Final relevance ranking
+EAIIRP	Ollama nomic-embed-text	sentence-transformers
+
+Important: sentence-transformers is a library, not an LLM. It provides models and utilities for text embeddings and CrossEncoder reranking. 
+In your current architecture, Ollama handles embeddings while this library supports reranking.
+Interview-ready explanation
+"I implemented a hybrid retrieval pipeline combining semantic search and keyword search. 
+We use reciprocal rank fusion to combine results and a CrossEncoder model for reranking. 
+This improves evidence relevance before passing retrieved context to the Investigator Agent in our RAG workflow."

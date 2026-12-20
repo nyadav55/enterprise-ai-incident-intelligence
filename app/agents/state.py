@@ -19,8 +19,13 @@ class IncidentState(TypedDict):
     # Findings produced during investigation.
     investigation: dict[str, Any]
     
+    # Connect Reviewer Agent to LangGraph.
+    review: dict[str, Any]
+
     # Proposed actions to resolve the incident.
     recommendations: list[str]
 
     # Final investigation report.
     final_report: str
+
+    

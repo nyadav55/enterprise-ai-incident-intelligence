@@ -15,6 +15,7 @@ __all__ = [
     "Incident",
     "User",
     "UserRole",
+    "InvestigationRecord",
     "KnowledgeDocument",
     "DocumentStatus",
     "DocumentChunk",
