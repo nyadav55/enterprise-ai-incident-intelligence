@@ -33,7 +33,6 @@ NUMERIC_LOG_LEVEL = getattr(logging, LOG_LEVEL, logging.INFO)
 # 3. Structured JSON formatter
 # --------------------------------------------------
 
-
 class JSONFormatter(logging.Formatter):
     """
     Convert log records into structured JSON.
@@ -50,8 +49,8 @@ class JSONFormatter(logging.Formatter):
             "message": record.getMessage(),
         }
 
-        # Include request-specific fields when available.
-        optional_fields = [
+        # Include HTTP request-specific fields.
+        request_fields = [
             "request_id",
             "method",
             "path",
@@ -59,7 +58,19 @@ class JSONFormatter(logging.Formatter):
             "duration_ms",
         ]
 
-        for field in optional_fields:
+        # Include LLM execution and retry metrics.
+        llm_fields = [
+            "model",
+            "duration_seconds",
+            "total_duration_seconds",
+            "prompt_tokens",
+            "output_tokens",
+            "attempt",
+            "max_attempts",
+        ]
+
+        # Add optional fields only when supplied by the logger.
+        for field in request_fields + llm_fields:
             if hasattr(record, field):
                 log_data[field] = getattr(record, field)
 
@@ -80,10 +91,12 @@ def configure_logging():
     """
     Configure application-wide logging.
 
+    Features:
     - Console output
     - Rotating log file
     - Structured JSON format
     - Configurable log level
+    - HTTP request and LLM execution metrics
     """
 
     root_logger = logging.getLogger()

@@ -7,7 +7,7 @@
 # Later, another provider can implement the same generate() method.
 # This is an example of abstraction and polymorphism in Python.
 
-# num_predict: 256 -	Limits generated output to 256 tokens
+# num_predict: 512 -	Limits generated output to 512 tokens
 # num_ctx: 4096	- Sets the model context window
 # timeout=(10, 240)	- 10-second connection timeout, 240-second read timeout
 # prompt_eval_count	- Measures prompt processing
@@ -163,9 +163,19 @@ class OllamaProvider(BaseLLMProvider):
             return result
 
         except LLMProviderError:
-            # Count the exhausted generation as one failure.
+            # Count exhausted retries as one provider failure.
             self.circuit_breaker.record_failure()
             raise
+
+        except Exception as exc:
+            # Prevent unexpected errors from leaving HALF_OPEN stuck.
+            self.circuit_breaker.record_failure()
+
+            logger.exception("Unexpected LLM provider failure")
+
+            raise LLMProviderError(
+                "Unexpected error during LLM generation."
+            ) from exc
 
     def _generate_with_retries(
         self,
@@ -216,8 +226,14 @@ class OllamaProvider(BaseLLMProvider):
                     extra={
                         "model": self.model,
                         "duration_seconds": duration,
+                        "total_duration_seconds": round(
+                            result.get("total_duration", 0) / 1_000_000_000,
+                            2
+                        ),
+                        "prompt_tokens": result.get("prompt_eval_count", 0),
                         "output_tokens": result.get("eval_count", 0),
                         "attempt": attempt + 1,
+                        "max_attempts": self.max_retries + 1,
                     }
                 )
 
